@@ -61,7 +61,8 @@
 		"typescript": "catalog:",
 		"eslint": "catalog:",
 		"react": "catalog:",
-		"react-dom": "catalog:"
+		"react-dom": "catalog:",
+		"zod": "catalog:"
 	},
 	"keywords": [
 		"remotion",

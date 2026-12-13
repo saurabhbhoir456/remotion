@@ -12,6 +12,7 @@ import {
 } from '@testing-library/react';
 import React, {createRef, useEffect, useState} from 'react';
 import {Composition, Internals, useCurrentFrame} from 'remotion';
+import {z} from 'zod';
 import {createBrowserCompositionObserver} from '../create-browser-composition-observer.js';
 import {
 	createBrowserBundleRuntime,
@@ -35,6 +36,7 @@ test('a persistent composition observer updates metadata without resetting the P
 		);
 	};
 
+	const schema = z.object({title: z.string()});
 	const Root: React.FC = () => (
 		<Composition
 			id="Observed"
@@ -44,6 +46,7 @@ test('a persistent composition observer updates metadata without resetting the P
 			fps={30}
 			durationInFrames={90}
 			defaultProps={{title: 'Default'}}
+			schema={schema}
 			calculateMetadata={({props}) => ({props, durationInFrames: 120})}
 		/>
 	);
@@ -86,6 +89,7 @@ test('a persistent composition observer updates metadata without resetting the P
 		}
 
 		expect(first.durationInFrames).toBe(120);
+		expect(first.schema).toBe(schema);
 		const player = render(renderPlayer(first));
 		fireEvent.click(
 			await screen.findByRole('button', {
@@ -110,6 +114,7 @@ test('a persistent composition observer updates metadata without resetting the P
 		}
 
 		expect(updated.component).toBe(first.component);
+		expect(updated.schema).toBe(schema);
 		player.rerender(renderPlayer(updated));
 		await screen.findByRole('button', {
 			name: 'Updated / clicks 1 / frame 12',
@@ -627,5 +632,63 @@ test('aborting suspended roots and pending metadata cleans up and permits anothe
 		width: 320,
 		props: {title: 'Recovered'},
 	});
+	expect(document.body.childElementCount).toBe(hostContainers);
+});
+
+test('getBrowserComposition reports the composition schema', async () => {
+	const schema = z.object({title: z.string()});
+	const Video: React.FC<{readonly title: string}> = () => null;
+	const Root: React.FC = () => (
+		<>
+			<Composition
+				id="WithSchema"
+				component={Video}
+				width={320}
+				height={180}
+				fps={30}
+				durationInFrames={90}
+				defaultProps={{title: 'Default'}}
+				schema={schema}
+			/>
+			<Composition
+				id="WithoutSchema"
+				component={Video}
+				width={320}
+				height={180}
+				fps={30}
+				durationInFrames={90}
+				defaultProps={{title: 'Default'}}
+			/>
+		</>
+	);
+	const hostContainers = document.body.childElementCount;
+
+	let pending: Promise<BrowserComposition>[] = [];
+	await act(async () => {
+		pending = [
+			getBrowserComposition({
+				root: Root,
+				compositionId: 'WithSchema',
+				inputProps: {title: 'Hello'},
+			}),
+		];
+		await Promise.resolve();
+	});
+	const [resolved] = await Promise.all(pending);
+	expect(resolved.schema).toBe(schema);
+	expect(resolved.props).toEqual({title: 'Hello'});
+
+	await act(async () => {
+		pending = [
+			getBrowserComposition({
+				root: Root,
+				compositionId: 'WithoutSchema',
+				inputProps: {title: 'Hello'},
+			}),
+		];
+		await Promise.resolve();
+	});
+	const [resolvedWithoutSchema] = await Promise.all(pending);
+	expect(resolvedWithoutSchema.schema).toBeNull();
 	expect(document.body.childElementCount).toBe(hostContainers);
 });

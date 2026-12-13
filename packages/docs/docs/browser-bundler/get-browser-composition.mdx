@@ -99,7 +99,7 @@ try {
 
 A `Promise<BrowserComposition>`. Import the `BrowserComposition` type from `@remotion/browser-bundler/runtime`.
 
-The result extends `VideoConfig` from `remotion` with a `component` field. It includes the following values for playback:
+The result extends `VideoConfig` from `remotion` with `component` and `schema` fields. It includes the following values for playback:
 
 ### component
 
@@ -108,6 +108,10 @@ The selected composition's video component, compatible with [`<Player>`](/docs/p
 Pass this value to the Player's `component` prop, not the registered root or `<Composition>` itself.
 
 Providers wrapped around `<Composition>` in the root are used for registration only. They are not included around the returned video component. Put providers needed for playback inside the video component or in the host UI around your Player.
+
+### schema
+
+The [schema](/docs/schemas) passed to the selected `<Composition>`, or `null` if it has none. Use it to generate typed controls for `props`.
 
 ### id
 
